@@ -5,7 +5,7 @@ import './App.css'
 
 const SPEED_MIN = 0.9
 const SPEED_MAX = 1.1
-const SPEED_STEP = 0.05
+const SPEED_STEP = 0.01
 const SEEK_STEP_SEC = 15
 const STORAGE_KEY = 'meditation:state:v1'
 const SAVE_INTERVAL_MS = 5000

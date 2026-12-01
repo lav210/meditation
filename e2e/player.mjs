@@ -71,14 +71,17 @@ check('next mode: end of list stops', a.paused && a.src === 'track-08.mp3' && a.
 
 // persistence
 await clickTrack(5); await waitMeta(); await sleep(300)
-await page.click('.player-speed-btn[aria-label="Медленнее"]'); await page.click('.player-speed-btn[aria-label="Медленнее"]')
+const speedClick = async (label, times) => { for (let i = 0; i < times; i++) await page.evaluate((l) => document.querySelector(`.player-speed-btn[aria-label="${l}"]`).click(), label) }
+await speedClick('Медленнее', 1)
+check('one step down gives 0.99', (await ui()).speed === '0.99×')
+await speedClick('Медленнее', 12)
 check('speed floor: 0.90 and minus disabled', (await ui()).speed === '0.90×' && await page.evaluate(() => document.querySelector('.player-speed-btn[aria-label="Медленнее"]').disabled))
-await page.click('.player-speed-btn[aria-label="Быстрее"]'); await page.click('.player-speed-btn[aria-label="Быстрее"]'); await page.click('.player-speed-btn[aria-label="Быстрее"]')
-check('three steps up gives 1.05', (await ui()).speed === '1.05×')
-await page.click('.player-speed-btn[aria-label="Быстрее"]')
+await speedClick('Быстрее', 13)
+check('thirteen steps up gives 1.03', (await ui()).speed === '1.03×')
+await speedClick('Быстрее', 12)
 check('speed ceiling: 1.10 and plus disabled', (await ui()).speed === '1.10×' && await page.evaluate(() => document.querySelector('.player-speed-btn[aria-label="Быстрее"]').disabled))
 await page.click('.player-speed-label'); check('tap on number resets to 1.00', (await ui()).speed === '1.00×')
-await page.click('.player-speed-btn[aria-label="Медленнее"]')
+await speedClick('Медленнее', 5)
 await page.evaluate(() => { window.__audios.at(-1).currentTime = 300 }); await sleep(600)
 await page.click('.player-btn--play'); await sleep(300)
 console.log('saved:', await page.evaluate(() => localStorage.getItem('meditation:state:v1')))
