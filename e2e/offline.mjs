@@ -58,6 +58,13 @@ await page.evaluate(() => window.__audios.at(-1).pause())
 await startServer()
 await page.evaluate(() => [...document.querySelectorAll('.offline-btn')].find((b) => b.textContent.includes('Удалить')).click()); await sleep(500)
 check('remove clears cache', (await page.evaluate(() => caches.has('meditation-audio'))) === false && /Скачать/.test(await offlineText()))
+// A browser without the Cache API must say so instead of hiding the control.
+const bare = await browser.newPage()
+await bare.evaluateOnNewDocument(() => { delete window.caches; delete Window.prototype.caches })
+await bare.goto(URL); await sleep(500)
+t = await bare.evaluate(() => ({ has: 'caches' in window, text: document.querySelector('.offline')?.textContent ?? null }))
+check('missing Cache API is reported in the UI', t.has === false && /Офлайн недоступен: нет доступа к хранилищу/.test(t.text ?? ''), t)
+await bare.close()
 check('no console/page errors', errors.length === 0, errors)
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED')
 process.exitCode = fails ? 1 : 0

@@ -95,6 +95,12 @@ location ~* \.(webp|png|svg)$ {
     add_header Cache-Control "public, max-age=604800";
 }
 
+# nginx 1.18 does not know this extension and serves it as octet-stream
+location = /manifest.webmanifest {
+    default_type application/manifest+json;
+    add_header Cache-Control "no-cache";
+}
+
 # Must always be revalidated, otherwise app updates do not reach users
 location ~* (sw\.js|registerSW\.js|workbox-.*\.js|manifest\.webmanifest|index\.html)$ {
     add_header Cache-Control "no-cache";

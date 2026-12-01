@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { tracks, trackGradients, type Track } from './tracks'
-import { OFFLINE_SIZE_MB, countCached, downloadAll, offlineSupported, removeAll } from './offline'
+import { OFFLINE_SIZE_MB, countCached, downloadAll, offlineProblem, removeAll } from './offline'
 import './App.css'
 
 const SPEED_MIN = 0.9
@@ -111,32 +111,45 @@ type OfflineState =
   | { kind: 'idle' }
   | { kind: 'loading'; done: number }
   | { kind: 'ready' }
-  | { kind: 'error' }
+  | { kind: 'error'; reason: string }
 
 /** Lets the user keep all audio on the device; without it only the app shell works offline. */
 function OfflineControl() {
+  const [problem] = useState(offlineProblem)
   const [state, setState] = useState<OfflineState>({ kind: 'checking' })
 
   useEffect(() => {
-    if (!offlineSupported()) return
+    if (problem) return
     countCached()
       .then((n) => setState({ kind: n === tracks.length ? 'ready' : 'idle' }))
+      // An unanswered check must not hide the button: let the user try anyway.
       .catch(() => setState({ kind: 'idle' }))
-  }, [])
+  }, [problem])
 
   const download = useCallback(() => {
     setState({ kind: 'loading', done: 0 })
     downloadAll((done) => setState({ kind: 'loading', done }))
       .then(() => setState({ kind: 'ready' }))
       // Tracks stored before the failure stay cached, so a retry continues from there.
-      .catch(() => setState({ kind: 'error' }))
+      .catch((e: unknown) =>
+        setState({ kind: 'error', reason: e instanceof Error ? e.message : String(e) }),
+      )
   }, [])
 
   const remove = useCallback(() => {
     removeAll().finally(() => setState({ kind: 'idle' }))
   }, [])
 
-  if (!offlineSupported() || state.kind === 'checking') return null
+  // The reason is shown instead of silently hiding the control, so a screenshot
+  // from a phone is enough to tell what is missing.
+  if (problem) {
+    return (
+      <div className="offline">
+        <span className="offline-text">Офлайн недоступен: {problem}</span>
+      </div>
+    )
+  }
+  if (state.kind === 'checking') return null
 
   return (
     <div className="offline" aria-live="polite">
@@ -160,7 +173,7 @@ function OfflineControl() {
       )}
       {state.kind === 'error' && (
         <button type="button" className="offline-btn" onClick={download}>
-          Не удалось скачать. Повторить
+          Не удалось скачать ({state.reason}). Повторить
         </button>
       )}
     </div>
@@ -305,10 +318,13 @@ export default function App() {
     const onPlay = () => {
       setIsPlaying(true)
       setError(null)
+      // iOS drops the lock-screen player unless the state is stated explicitly.
+      if (ms) ms.playbackState = 'playing'
       syncPosition()
     }
     const onPause = () => {
       setIsPlaying(false)
+      if (ms) ms.playbackState = 'paused'
       save()
       syncPosition()
     }
@@ -331,7 +347,13 @@ export default function App() {
       setError('Запись не загрузилась, нажмите ▶')
     }
     const onHide = () => {
-      if (document.visibilityState === 'hidden') save()
+      if (document.visibilityState === 'hidden') {
+        save()
+        return
+      }
+      // Back on screen: the system may have paused or suspended audio meanwhile.
+      setIsPlaying(!audio.paused && !audio.error)
+      if (pendingSeekRef.current === 0) setCurrentTime(audio.currentTime)
     }
 
     audio.addEventListener('timeupdate', onTime)

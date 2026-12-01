@@ -10,14 +10,33 @@ function audioUrls(): string[] {
   return tracks.map((t) => new URL(`${import.meta.env.BASE_URL}${t.file}`, location.href).href)
 }
 
-/** Offline audio needs both the Cache API and a service worker to serve from it. */
-export function offlineSupported(): boolean {
-  return 'caches' in window && 'serviceWorker' in navigator
+/** Why offline audio cannot work here, as text for the user; null when it can. */
+export function offlineProblem(): string | null {
+  if (!window.isSecureContext) return 'страница открыта не по HTTPS'
+  if (!('caches' in window)) return 'нет доступа к хранилищу (Cache API)'
+  if (!('serviceWorker' in navigator)) return 'нет service worker'
+  return null
+}
+
+/** Some browsers leave storage promises pending forever; fail with a readable reason instead. */
+function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error(what)), ms)),
+  ])
+}
+
+function openCache(): Promise<Cache> {
+  return withTimeout(caches.open(AUDIO_CACHE), 5000, 'хранилище не отвечает')
 }
 
 export async function countCached(): Promise<number> {
-  const cache = await caches.open(AUDIO_CACHE)
-  const hits = await Promise.all(audioUrls().map((url) => cache.match(url)))
+  const cache = await openCache()
+  const hits = await withTimeout(
+    Promise.all(audioUrls().map((url) => cache.match(url))),
+    5000,
+    'хранилище не отвечает',
+  )
   return hits.filter(Boolean).length
 }
 
@@ -25,7 +44,7 @@ export async function countCached(): Promise<number> {
 export async function downloadAll(onProgress: (cached: number) => void): Promise<void> {
   // Ask the browser not to evict the files under storage pressure.
   await navigator.storage?.persist?.().catch(() => false)
-  const cache = await caches.open(AUDIO_CACHE)
+  const cache = await openCache()
   let cached = 0
   for (const url of audioUrls()) {
     if (!(await cache.match(url))) await cache.add(url)
