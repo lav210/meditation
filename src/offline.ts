@@ -13,7 +13,9 @@ function audioUrls(): string[] {
 /** Why offline audio cannot work here, as text for the user; null when it can. */
 export function offlineProblem(): string | null {
   if (!window.isSecureContext) return 'страница открыта не по HTTPS'
-  if (!('caches' in window)) return 'нет доступа к хранилищу (Cache API)'
+  // On an iPhone this is what Lockdown Mode looks like: it removes the Cache API
+  // and service workers from every browser and home screen app.
+  if (!('caches' in window)) return 'браузер закрыл хранилище, на айфоне так делает режим блокировки (Lockdown Mode)'
   if (!('serviceWorker' in navigator)) return 'нет service worker'
   return null
 }

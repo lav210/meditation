@@ -236,6 +236,16 @@ export default function App() {
   useEffect(() => {
     const audio = new Audio()
     audio.preload = 'metadata'
+    // Tells iOS this is continuous media. Without it a home screen app resumed
+    // from the lock screen can report playback while staying silent.
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+    if (session) {
+      try {
+        session.type = 'playback'
+      } catch {
+        // Not settable in this browser.
+      }
+    }
     audioRef.current = audio
     const init = stateRef.current
     audio.loop = init.mode === 'repeat'

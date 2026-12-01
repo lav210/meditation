@@ -1,7 +1,7 @@
 {
   "name": "meditation",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,7 @@
     "test:e2e": "npm run build && node e2e/player.mjs && node e2e/offline.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/outfit": "^5.3.0",
+    "@fontsource/outfit": "^5.3.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

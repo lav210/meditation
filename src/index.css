@@ -7,7 +7,7 @@
   --progress: #3f3f46;
   --radius: 16px;
   /* Outfit has no Cyrillic: it styles digits and Latin, Russian text falls back to system-ui */
-  --font-sans: 'Outfit Variable', system-ui, sans-serif;
+  --font-sans: 'Outfit', system-ui, sans-serif;
   /* Кнопки плеера: один стиль в активном состоянии */
   --control-bg: #52525b;
   --control-fg: #fafafa;
