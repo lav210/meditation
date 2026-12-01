@@ -1,7 +1,7 @@
 node_modules
 dist
+dev-dist
 *.local
 .DS_Store
-.capacitor
-android
-ios
+*.tsbuildinfo
+e2e/screenshots

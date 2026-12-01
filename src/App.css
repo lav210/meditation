@@ -19,8 +19,7 @@
 }
 
 .app > .header,
-.app > .main,
-.app > .player {
+.app > .main {
   position: relative;
   z-index: 1;
 }
@@ -28,14 +27,6 @@
 .header {
   padding: 1.5rem 1.25rem 1rem;
   text-align: center;
-}
-
-.title {
-  font-family: var(--font-serif);
-  font-size: 1.75rem;
-  font-weight: 600;
-  margin: 0 0 0.25rem;
-  letter-spacing: 0.02em;
 }
 
 .subtitle {
@@ -116,7 +107,8 @@
 
 .track-card .track-number,
 .track-card .track-title,
-.track-card .track-indicator {
+.track-card .track-indicator,
+.track-card .track-duration {
   position: relative;
   z-index: 2;
 }
@@ -133,19 +125,56 @@
   flex: 1;
 }
 
+.track-duration {
+  flex-shrink: 0;
+  color: var(--text);
+  opacity: 0.75;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
 .track-indicator {
   flex-shrink: 0;
   color: var(--accent);
   font-size: 0.7rem;
 }
 
-/* Player */
+/* Offline download control under the list */
+.offline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.offline-btn {
+  padding: 0.4rem 0.6rem;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.offline-btn:hover,
+.offline-btn:focus-visible {
+  color: var(--text);
+  outline: none;
+}
+
+/* Player: sticks to the bottom so it stays reachable when the list scrolls */
 .player {
-  position: relative;
-  padding: 1rem 1.25rem;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 1.1rem 1.25rem 1rem;
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  overflow: hidden;
 }
 
 .player-bg {
@@ -171,87 +200,108 @@
 }
 
 .player-title {
+  min-width: 0;
   font-size: 0.95rem;
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-status {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 1.2rem;
+  font-size: 0.8rem;
 }
 
 .player-time {
-  font-size: 0.8rem;
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.player-error {
+  color: #e0a58a;
+}
+
+.player-hint {
+  color: var(--text);
+  text-align: right;
 }
 
 .player-controls {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0.75rem;
 }
 
 .player-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 1.25rem;
 }
 
-.player-row-left,
-.player-row-right {
-  flex: 1;
+/* Secondary controls (speed, mode) sit to the right of the title, smaller than the transport */
+.player-head {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  min-width: 0;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
-.player-row-left {
-  justify-content: flex-end;
-}
-
-.player-row-right {
-  justify-content: flex-start;
+.player-secondary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: -0.4rem;
+  flex-shrink: 0;
 }
 
 .player-speed-wrap {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-  max-width: 100px;
+  gap: 0;
 }
 
 .player-speed-label {
-  flex-shrink: 0;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  min-width: 2rem;
-}
-
-.player-speed-slider {
-  flex: 1;
-  min-width: 0;
-  height: 6px;
-  -webkit-appearance: none;
-  appearance: none;
-  background: var(--progress);
-  border-radius: 3px;
-  cursor: pointer;
-}
-
-.player-speed-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--accent);
-  cursor: pointer;
-}
-
-.player-speed-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  min-width: 2.75rem;
+  padding: 0.35rem 0;
   border: none;
-  border-radius: 50%;
-  background: var(--accent);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
   cursor: pointer;
+}
+
+.player-speed-btn {
+  width: 26px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s, opacity 0.2s;
+}
+
+.player-speed-btn:hover:not(:disabled),
+.player-speed-btn:focus-visible:not(:disabled) {
+  color: var(--text);
+  outline: none;
+}
+
+.player-speed-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .player-nav-btn {
@@ -288,73 +338,95 @@
 }
 
 .player-opt-btn {
-  width: 40px;
-  height: 40px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   border: none;
-  border-radius: 50%;
-  background: var(--control-bg);
-  color: var(--control-fg);
+  background: none;
+  color: var(--text-muted);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  opacity: 0.4;
-  transition: opacity 0.2s, transform 0.15s;
+  transition: color 0.2s;
 }
 
 .player-opt-btn:hover,
 .player-opt-btn:focus-visible {
-  transform: scale(1.05);
+  color: var(--text);
   outline: none;
 }
 
-.player-opt-btn--on {
-  opacity: 1;
-}
-
 .player-opt-icon {
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
   display: block;
 }
 
+/* Progress line lies on the top edge of the player, full width.
+   The element is 16px tall for an easy grab, the visible track is 4px. */
 .player-progress {
+  position: absolute;
+  top: -8px;
+  left: 0;
+  z-index: 2;
   width: 100%;
-  height: 6px;
+  height: 16px;
+  margin: 0;
   -webkit-appearance: none;
   appearance: none;
+  background: transparent;
+  cursor: pointer;
+  --line: var(--track-accent, var(--accent));
+}
+
+.player-progress:disabled {
+  cursor: default;
+}
+
+.player-progress::-webkit-slider-runnable-track {
+  height: 4px;
   background: linear-gradient(
     to right,
-    var(--accent) 0%,
-    var(--accent) var(--progress-percent, 0%),
+    var(--line) 0%,
+    var(--line) var(--progress-percent, 0%),
     var(--progress) var(--progress-percent, 0%),
     var(--progress) 100%
   );
-  border-radius: 3px;
-  cursor: pointer;
+}
+
+.player-progress::-moz-range-track {
+  height: 4px;
+  background: var(--progress);
+}
+
+.player-progress::-moz-range-progress {
+  height: 4px;
+  background: var(--line);
 }
 
 .player-progress::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--line);
   cursor: pointer;
   transition: transform 0.15s;
 }
 
 .player-progress::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
+  transform: scale(1.25);
 }
 
 .player-progress::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border: none;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--line);
   cursor: pointer;
 }
 

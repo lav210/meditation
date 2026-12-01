@@ -1,131 +1,100 @@
 # Медитации
 
-Кроссплатформенное приложение для прослушивания медитаций: **браузер**, **Android**, **iOS**. Все аудиофайлы хранятся внутри приложения.
+Веб-приложение для прослушивания аудиопрактик. Работает в браузере и ставится на телефон как PWA (иконка на домашнем экране, работа без интернета). Живёт на https://calm-harbor.online.
 
 ## Стек
 
-- **Vite + React + TypeScript** — веб-приложение
-- **Capacitor** — сборка нативных приложений для Android и iOS из того же кода
+- **Vite + React + TypeScript**
+- **vite-plugin-pwa** (Workbox): манифест и service worker
+- Шрифт Outfit лежит в сборке (`@fontsource-variable/outfit`), внешних запросов нет
 
-## Быстрый старт
+Нативных сборок (Capacitor) нет: их заменила PWA.
 
-### 1. Установка
+## Запуск
 
 ```bash
 npm install
+npm run dev        # http://localhost:5173, hot reload, без service worker
+npm run build      # сборка в dist/
+npm run preview    # http://localhost:4173, собранная версия с service worker
+npm run test:e2e   # сборка + проверки в headless Chrome (плеер и офлайн)
 ```
 
-### 2. Аудиофайлы
+Офлайн и установку проверять только через `build` + `preview`: в `dev` service worker выключен.
 
-Положите 10 MP3-файлов в папку `public/audio/` с именами:
+## Что умеет плеер
 
-`meditation-01.mp3` … `meditation-10.mp3`
-
-Названия треков настраиваются в `src/tracks.ts`.
-
-### 3. Запуск в браузере
-
-```bash
-npm run dev
-```
-
-Откройте http://localhost:5173
-
-### 4. Сборка для браузера
-
-```bash
-npm run build
-npm run preview
-```
-
-### 5. Сборка под Android и iOS
-
-После первой сборки веб-приложения добавьте платформы и откройте студии:
-
-```bash
-npm run build
-npx cap add android
-npx cap add ios
-npx cap sync
-npx cap open android   # Android Studio
-npx cap open ios       # Xcode (только на macOS)
-```
-
-Дальше в Android Studio или Xcode соберите и запустите приложение на устройстве или эмуляторе.
-
-Удобная команда после изменений: `npm run build:mobile` (сборка + `cap sync`).
-
-## Как тестировать на MacBook
-
-### 1. Сначала — веб (проще всего)
-
-В терминале из папки проекта:
-
-```bash
-npm run dev
-```
-
-Открой в браузере **http://localhost:5173** — увидишь приложение, можно кликать треки и слушать. Меняешь код — страница обновляется сама (hot reload).
-
-Проверить «продакшен»-сборку:
-
-```bash
-npm run build
-npm run preview
-```
-
-Открой **http://localhost:4173** — это уже собранная версия, как будет в мобильных приложениях.
-
-### 2. Потом — iOS (симулятор в Xcode)
-
-Нужен установленный **Xcode** (из App Store). Один раз настраиваем проект:
-
-```bash
-npm run build
-npx cap add ios
-npx cap sync
-npx cap open ios
-```
-
-В Xcode выбери симулятор (например iPhone 16) и нажми ▶ Run. После правок в коде:
-
-```bash
-npm run build:mobile
-npx cap open ios
-```
-
-и снова Run в Xcode.
-
-### 3. Android (эмулятор в Android Studio)
-
-Нужны **Android Studio** и настроенный эмулятор. Один раз:
-
-```bash
-npm run build
-npx cap add android
-npx cap sync
-npx cap open android
-```
-
-В Android Studio открой эмулятор и нажми Run. После правок:
-
-```bash
-npm run build:mobile
-npx cap open android
-```
-
-и снова Run.
-
-Итого: начинай с **веба** (`npm run dev`), вноси правки, потом подключай iOS и Android, когда будешь готов.
+- **Режим воспроизведения**: правая кнопка плеера переключает по кругу три режима.
+  1. Остановиться после трека (по умолчанию)
+  2. Играть подряд (в конце списка останавливается)
+  3. Повторять текущий
+- **Скорость** 0.9-1.1×, кнопки − и + с шагом 0.05, нажатие на цифру сбрасывает на 1.00×.
+- **Запоминает** последний трек, позицию в нём, режим и скорость (`localStorage`, ключ `meditation:state:v1`). После перезагрузки плеер открывается на паузе в том же месте.
+- **Экран блокировки и гарнитура**: play/pause, перемотка, предыдущий и следующий трек (Media Session API).
+- **Офлайн**: кнопка «Скачать для офлайна» под списком кладёт все записи в кеш браузера (около 160 МБ). Без неё офлайн открывается только оболочка приложения, записи нет.
 
 ## Структура
 
-- `src/` — исходный код приложения
-- `src/tracks.ts` — список треков и пути к файлам
-- `public/audio/` — папка для MP3 (файлы копируются в сборку как есть)
-- `capacitor.config.ts` — настройки Capacitor (id приложения, имя, папка сборки)
+- `src/App.tsx`: весь интерфейс и логика плеера
+- `src/tracks.ts`: список треков, пути к файлам, длительности, обложки
+- `src/offline.ts`: скачивание записей в кеш
+- `vite.config.ts`: настройки PWA (манифест, что кешируется)
+- `e2e/`: проверки в headless Chrome (`puppeteer-core`, нужен установленный Google Chrome)
+- `NEXT_SESSION.md`: промт со следующими фичами
+- `public/audio/`: MP3 и обложки, см. `public/audio/README.md`
+- `public/icons/`: иконки приложения, исходник `icon.svg`
+- `public/bg-app.webp`, `public/bg-player.webp`: фоны
 
-## Требования для мобильной сборки
+Исходники картинок (PNG) и записей в оригинальном качестве лежат рядом с репозиторием: `../meditation images/` и `../meditation tracks/`.
 
-- **Android**: Android Studio, JDK 17+
-- **iOS**: Xcode (только на macOS), CocoaPods
+## Как добавить или заменить трек
+
+1. MP3 в 128 kbps положить в `public/audio/track-NN.mp3`:
+   ```bash
+   ffmpeg -i source.mp3 -vn -codec:a libmp3lame -b:a 128k public/audio/track-09.mp3
+   ```
+2. Добавить запись в `src/tracks.ts`: длительность в `duration` (`ffprobe` покажет секунды), цвет линии прогресса в `accent`.
+3. Обновить `OFFLINE_SIZE_MB` в `src/offline.ts`, если общий объём заметно изменился.
+
+Если заменить файл под тем же именем, у тех, кто уже скачал записи для офлайна, останется старая версия, пока они не нажмут «Удалить» и не скачают снова. Проще дать новому файлу новое имя.
+
+Картинки конвертировать в WebP: `cwebp -q 82 -m 6 in.png -o out.webp`.
+
+## Деплой
+
+Сайт раздаёт nginx на сервере `hetzner-eu` (запись в `~/.ssh/config`, на его IP смотрит домен). Сборка копируется вручную:
+
+```bash
+npm run build
+scp -r dist/* hetzner-eu:/var/www/html/
+```
+
+Каталог `/var/www/html` взят из истории шелла за апрель 2026 (тогда деплой шёл на другой хост) и на текущем сервере не проверен: перед первым деплоем посмотреть `root` в конфиге nginx.
+
+`scp` не удаляет старые файлы на сервере: прежние `bg-app.png`, `bg-player.png`, `audio/covers/*.png` и старые `assets/index-*.js|css` остаются лежать (около 20 МБ). Они не мешают, их можно удалить руками.
+
+### Кеширование в nginx
+
+Сейчас сервер не отдаёт заголовков кеширования. Рекомендуемый блок внутри `server { ... }`:
+
+```nginx
+# Hashed build files never change under the same name
+location /assets/ {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+}
+
+location /audio/ {
+    add_header Cache-Control "public, max-age=2592000";
+}
+
+location ~* \.(webp|png|svg)$ {
+    add_header Cache-Control "public, max-age=604800";
+}
+
+# Must always be revalidated, otherwise app updates do not reach users
+location ~* (sw\.js|registerSW\.js|workbox-.*\.js|manifest\.webmanifest|index\.html)$ {
+    add_header Cache-Control "no-cache";
+}
+```
+
+Обновление приложения доходит до пользователей само: service worker скачивает новую версию в фоне, она применяется при следующем открытии.
